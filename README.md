@@ -242,6 +242,41 @@ bingcnmcp/
 
 下载 Node.js: https://nodejs.org/
 
+## 直接从 GitHub 仓库运行（含构建产物）
+
+`build/` 已随仓库提交，因此无需 clone、无需 `npm install`、无需 `tsc`，可以直接让 npx 从 GitHub 拉取并运行：
+
+```json
+{
+  "mcpServers": {
+    "bing-search": {
+      "command": "npx",
+      "args": ["-y", "github:Annieif/bing-cn-mcp-server"]
+    }
+  }
+}
+```
+
+Windows 下需要套一层 `cmd`：
+
+```json
+{
+  "mcpServers": {
+    "bing-search": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "github:Annieif/bing-cn-mcp-server"]
+    }
+  }
+}
+```
+
+云端 MCP 平台（stdio 型）填同一份配置即可，平台会执行 `npx -y github:<owner>/<repo>`，npm 从 git 安装时自动装好 `cheerio`、`axios` 等依赖。
+
+云端 MCP 平台（HTTP 型，需要常驻端口）用 `lite/` 版本配合仓库根目录的 `Dockerfile`：平台拉取仓库后直接构建，容器默认监听 `8765`，可用 `PORT` 环境变量覆盖。
+
+> 每次修改 `src/` 后必须 `npm run build` 并把 `build/` 一起提交，否则从 GitHub 拉到的仍是旧产物。
+> `npx -y bing-cn-mcp` 指向 npm 上游包（原作者发布），不包含本 fork 的改动。
+
 ## 纯 Python 版（`lite/`，适合云端部署）
 
 `lite/server.py` 是同一套 `bing_search` / `crawl_webpage` 的**纯标准库**实现（Python 3.8+，零第三方依赖，无需 npm/构建），内置无状态 HTTP 传输，适合部署到任意支持 Python 的云服务器后常驻运行。

@@ -2,7 +2,7 @@
 node_modules/
 
 # 构建输出
-build/
+# build/ 已提交，供 npx github: 直接运行
 dist/
 
 # 日志
