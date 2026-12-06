@@ -34,3 +34,6 @@ Thumbs.db
 
 .npmrc
 .kilocode/
+# Python
+__pycache__/
+*.pyc

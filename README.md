@@ -242,6 +242,58 @@ bingcnmcp/
 
 下载 Node.js: https://nodejs.org/
 
+## 纯 Python 版（`lite/`，适合云端部署）
+
+`lite/server.py` 是同一套 `bing_search` / `crawl_webpage` 的**纯标准库**实现（Python 3.8+，零第三方依赖，无需 npm/构建），内置无状态 HTTP 传输，适合部署到任意支持 Python 的云服务器后常驻运行。
+
+### 启动
+
+```bash
+python lite/server.py --http --host=0.0.0.0 --port=8765
+```
+
+- 监听 `POST /mcp`：标准 JSON-RPC，**无状态**、不校验会话，客户端可直接发 `tools/call`
+- `GET /health`：返回 `{"status":"ok","name":"bing-cn-lite"}`
+- 端口也可由环境变量 `PORT` 指定，便于 PaaS 平台自动注入
+- 不带 `--http` 时走 stdio 传输，可被 Claude Desktop 等本地 MCP 客户端直接拉起
+
+### systemd 常驻（VPS）
+
+```ini
+# /etc/systemd/system/bing-cn-lite.service
+[Unit]
+Description=bing-cn-lite MCP server
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/bing-cn-lite/lite/server.py --http --host=0.0.0.0 --port=8765
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload && sudo systemctl enable --now bing-cn-lite
+```
+
+### 验证
+
+```bash
+# 服务端自检
+curl http://127.0.0.1:8765/health
+
+# 命令行客户端（可跨机连远端）
+python lite/client.py --http=http://<云端IP>:8765/mcp search 人工智能 -n 5
+```
+
+### 安全提示
+
+- 服务本身**没有鉴权**，且 `crawl_webpage` 会按请求抓取任意公网地址。公网暴露时请在前置反向代理上加访问控制（IP 白名单 / Basic Auth / 限流），避免被当作公开抓取代理。
+- 已内置 SSRF 防护：拒绝内网/回环地址，拒绝知乎、微博、微信、小红书、抖音、B 站、CSDN 等站点。
+- 对外只提供**明文 HTTP**：MicroPython 等资源受限客户端没有 TLS 栈，若必须 HTTPS，需要在前面加反向代理并确认客户端支持。
+
 ## 注意事项
 
 1. **网络要求**: 需要能够访问 `cn.bing.com`
